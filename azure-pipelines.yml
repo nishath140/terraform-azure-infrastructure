@@ -189,6 +189,7 @@ stages:
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
 
+    
     # Step 4: Terraform Plan with Azure authentication
     - task: AzureCLI@2
       displayName: Terraform Plan
