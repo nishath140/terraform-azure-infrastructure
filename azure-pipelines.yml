@@ -190,6 +190,10 @@ stages:
       workingDirectory: $(workingDirectory)
 
     # Step 4: Terraform Plan
-    - script: terraform plan -input=false
+    
+    - script: terraform plan -input=false -no-color
       displayName: Terraform Plan
       workingDirectory: $(workingDirectory)
+      env:
+        TF_VAR_admin_password: $(TF_VAR_admin_password)
+
