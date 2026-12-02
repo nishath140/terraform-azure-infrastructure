@@ -31,6 +31,7 @@ stages:
 
     steps:
     - checkout: self
+  fetchDepth: 0
 
     # Install Terraform
     - bash: |
@@ -73,7 +74,9 @@ stages:
     displayName: Generate Terraform Plan
 
     steps:
-    - checkout: self
+    steps:
+     - checkout: self
+        fetchDepth: 0
 
     # Install Terraform
     - bash: |
