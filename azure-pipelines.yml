@@ -53,11 +53,8 @@ stages:
         export GIT_TERMINAL_PROMPT=0
 
         git init --object-format=sha256
-
         git remote add origin https://github.com/nishath140/terraform-azure-infrastructure.git
-
         git fetch origin main
-
         git checkout -B main FETCH_HEAD
 
         echo "Git object format:"
@@ -97,7 +94,7 @@ stages:
       displayName: Terraform Format Check
       workingDirectory: $(workingDirectory)
 
-    # Step 4: Terraform Init
+    # Step 4: Terraform Init (validation without backend)
     - script: terraform init -backend=false
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
@@ -146,11 +143,8 @@ stages:
         export GIT_TERMINAL_PROMPT=0
 
         git init --object-format=sha256
-
         git remote add origin https://github.com/nishath140/terraform-azure-infrastructure.git
-
         git fetch origin main
-
         git checkout -B main FETCH_HEAD
 
         echo "Git object format:"
@@ -184,15 +178,9 @@ stages:
 
       displayName: Install Terraform
 
-    # Step 3: Terraform Init
-    - script: terraform init -backend=false
-      displayName: Terraform Init
-      workingDirectory: $(workingDirectory)
-
-    
-    # Step 4: Terraform Plan with Azure authentication
+    # Step 3: Terraform Plan with Azure authentication and remote backend
     - task: AzureCLI@2
-      displayName: Terraform Plan
+      displayName: Terraform Remote Backend Init and Plan
       inputs:
         azureSubscription: 'sc-terraform-azure-wif'
         scriptType: bash
@@ -203,6 +191,9 @@ stages:
 
           echo "Checking Azure authentication..."
           az account show --output table
+
+          echo "Initializing Terraform Azure remote backend..."
+          terraform init -input=false -reconfigure
 
           echo "Running Terraform Plan..."
           terraform plan -input=false -no-color
