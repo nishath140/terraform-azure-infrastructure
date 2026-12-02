@@ -189,11 +189,22 @@ stages:
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
 
-    # Step 4: Terraform Plan
-    
-    - script: terraform plan -input=false -no-color
+    # Step 4: Terraform Plan with Azure authentication
+    - task: AzureCLI@2
       displayName: Terraform Plan
-      workingDirectory: $(workingDirectory)
+      inputs:
+        azureSubscription: 'sc-terraform-azure'
+        scriptType: bash
+        scriptLocation: inlineScript
+        workingDirectory: $(workingDirectory)
+        inlineScript: |
+          set -e
+
+          echo "Checking Azure authentication..."
+          az account show --output table
+
+          echo "Running Terraform Plan..."
+          terraform plan -input=false -no-color
+
       env:
         TF_VAR_admin_password: $(TF_VAR_admin_password)
-
