@@ -17,16 +17,25 @@ variables:
   workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
 
 stages:
+
+# ==========================================
+# STAGE 1: TERRAFORM VALIDATION
+# ==========================================
+
 - stage: Terraform_Validation
   displayName: Terraform Validation
+
   jobs:
   - job: Validate
     displayName: Terraform Init and Validate
+
     steps:
     - checkout: none
 
+    # Step 1: Manually checkout SHA-256 GitHub repository
     - bash: |
         set -e
+
         mkdir -p "$(System.DefaultWorkingDirectory)"
         cd "$(System.DefaultWorkingDirectory)"
 
@@ -39,54 +48,87 @@ stages:
         EOF
 
         chmod 700 "$AGENT_TEMPDIRECTORY/git-askpass.sh"
+
         export GIT_ASKPASS="$AGENT_TEMPDIRECTORY/git-askpass.sh"
         export GIT_TERMINAL_PROMPT=0
 
         git init --object-format=sha256
+
         git remote add origin https://github.com/nishath140/terraform-azure-infrastructure.git
+
         git fetch origin main
+
         git checkout -B main FETCH_HEAD
 
+        echo "Git object format:"
         git rev-parse --show-object-format
+
+        echo "Repository checkout successful"
         git status
+
       displayName: Checkout SHA-256 GitHub Repository
+
       env:
         GITHUB_TOKEN: $(githubToken)
 
+    # Step 2: Install Terraform
     - bash: |
         set -e
+
         sudo apt-get update
         sudo apt-get install -y wget unzip
+
+        cd "$(Agent.TempDirectory)"
+
+        rm -rf terraform terraform_$(terraformVersion)_linux_amd64.zip
+
         wget -q https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip
-        unzip -o terraform_$(terraformVersion)_linux_amd64.zip
-        sudo mv terraform /usr/local/bin/
+
+        unzip terraform_$(terraformVersion)_linux_amd64.zip
+
+        sudo install -m 0755 terraform /usr/local/bin/terraform
+
         terraform version
+
       displayName: Install Terraform
 
+    # Step 3: Terraform Format Check
     - script: terraform fmt -check -recursive
       displayName: Terraform Format Check
       workingDirectory: $(workingDirectory)
 
+    # Step 4: Terraform Init
     - script: terraform init -backend=false
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
 
+    # Step 5: Terraform Validate
     - script: terraform validate
       displayName: Terraform Validate
       workingDirectory: $(workingDirectory)
 
+
+# ==========================================
+# STAGE 2: TERRAFORM PLAN
+# ==========================================
+
 - stage: Terraform_Plan
   displayName: Terraform Plan
+
   dependsOn: Terraform_Validation
   condition: succeeded()
+
   jobs:
   - job: Plan
     displayName: Generate Terraform Plan
+
     steps:
     - checkout: none
 
+    # Step 1: Manually checkout SHA-256 GitHub repository
     - bash: |
         set -e
+
         mkdir -p "$(System.DefaultWorkingDirectory)"
         cd "$(System.DefaultWorkingDirectory)"
 
@@ -99,33 +141,55 @@ stages:
         EOF
 
         chmod 700 "$AGENT_TEMPDIRECTORY/git-askpass.sh"
+
         export GIT_ASKPASS="$AGENT_TEMPDIRECTORY/git-askpass.sh"
         export GIT_TERMINAL_PROMPT=0
 
         git init --object-format=sha256
+
         git remote add origin https://github.com/nishath140/terraform-azure-infrastructure.git
+
         git fetch origin main
+
         git checkout -B main FETCH_HEAD
 
+        echo "Git object format:"
         git rev-parse --show-object-format
+
+        echo "Repository checkout successful"
+
       displayName: Checkout SHA-256 GitHub Repository
+
       env:
         GITHUB_TOKEN: $(githubToken)
 
+    # Step 2: Install Terraform
     - bash: |
         set -e
+
         sudo apt-get update
         sudo apt-get install -y wget unzip
+
+        cd "$(Agent.TempDirectory)"
+
+        rm -rf terraform terraform_$(terraformVersion)_linux_amd64.zip
+
         wget -q https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip
-        unzip -o terraform_$(terraformVersion)_linux_amd64.zip
-        sudo mv terraform /usr/local/bin/
+
+        unzip terraform_$(terraformVersion)_linux_amd64.zip
+
+        sudo install -m 0755 terraform /usr/local/bin/terraform
+
         terraform version
+
       displayName: Install Terraform
 
+    # Step 3: Terraform Init
     - script: terraform init -backend=false
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
 
+    # Step 4: Terraform Plan
     - script: terraform plan -input=false
       displayName: Terraform Plan
       workingDirectory: $(workingDirectory)
