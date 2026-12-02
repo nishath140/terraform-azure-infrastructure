@@ -17,23 +17,15 @@ variables:
   workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
 
 stages:
-
-# ==========================================
-# Stage 1: Terraform Validation
-# ==========================================
-
 - stage: Terraform_Validation
   displayName: Terraform Validation
-
   jobs:
   - job: Validate
     displayName: Terraform Init and Validate
-
     steps:
     - checkout: self
-  fetchDepth: 0
+      fetchDepth: 0
 
-    # Install Terraform
     - bash: |
         sudo apt-get update
         sudo apt-get install -y wget unzip
@@ -43,42 +35,29 @@ stages:
         terraform version
       displayName: Install Terraform
 
-    # Check Terraform formatting
     - script: terraform fmt -check -recursive
       displayName: Terraform Format Check
       workingDirectory: $(workingDirectory)
 
-    # Initialize Terraform
     - script: terraform init -backend=false
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
 
-    # Validate Terraform configuration
     - script: terraform validate
       displayName: Terraform Validate
       workingDirectory: $(workingDirectory)
 
-
-# ==========================================
-# Stage 2: Terraform Plan
-# ==========================================
-
 - stage: Terraform_Plan
   displayName: Terraform Plan
-
   dependsOn: Terraform_Validation
   condition: succeeded()
-
   jobs:
   - job: Plan
     displayName: Generate Terraform Plan
-
     steps:
-    steps:
-     - checkout: self
-        fetchDepth: 0
+    - checkout: self
+      fetchDepth: 0
 
-    # Install Terraform
     - bash: |
         sudo apt-get update
         sudo apt-get install -y wget unzip
@@ -88,12 +67,10 @@ stages:
         terraform version
       displayName: Install Terraform
 
-    # Initialize Terraform
     - script: terraform init -backend=false
       displayName: Terraform Init
       workingDirectory: $(workingDirectory)
 
-    # Generate Terraform execution plan
     - script: terraform plan -input=false
       displayName: Terraform Plan
       workingDirectory: $(workingDirectory)
