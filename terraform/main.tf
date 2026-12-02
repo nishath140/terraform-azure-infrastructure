@@ -8,6 +8,13 @@ terraform {
       version = "~> 4.0"
     }
   }
+  backend "azurerm" {
+    resource_group_name  = "rg-terraform-state"
+    storage_account_name = "tfstate45265391"
+    container_name       = "tfstate"
+    key                  = "terraform-azure-infrastructure.tfstate"
+    use_azuread_auth     = true
+  }
 }
 
 provider "azurerm" {
@@ -54,9 +61,21 @@ resource "azurerm_network_security_group" "nsg" {
     access                     = "Allow"
     source_port_range          = "*"
     destination_port_range     = "22"
-    source_address_prefix      = "49.47.215.6/32"
+    source_address_prefix      = "49.47.215.194/32"
     destination_address_prefix = "*"
 
+  }
+
+  security_rule {
+    name                       = "AllowHTTP"
+    priority                   = 110
+    protocol                   = "Tcp"
+    direction                  = "Inbound"
+    access                     = "Allow"
+    source_port_range          = "*"
+    destination_port_range     = "80"
+    source_address_prefix      = "Internet"
+    destination_address_prefix = "*"
   }
 }
 
