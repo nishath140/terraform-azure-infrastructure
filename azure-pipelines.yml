@@ -214,3 +214,71 @@ stages:
         targetPath: '$(Build.ArtifactStagingDirectory)/terraform-deploy'
         artifact: 'terraform-plan'
         publishLocation: 'pipeline'
+# ==========================================
+# STAGE 3: TERRAFORM APPLY
+# ==========================================
+
+- stage: Terraform_Apply
+  displayName: Terraform Apply
+
+  dependsOn: Terraform_Plan
+  condition: succeeded()
+
+  jobs:
+  - deployment: Apply
+    displayName: Apply Approved Terraform Plan
+    environment: terraform-production
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: none
+
+          # Step 1: Download Terraform Plan Artifact
+          - task: DownloadPipelineArtifact@2
+            displayName: Download Terraform Plan
+            inputs:
+              artifact: terraform-plan
+              path: '$(Pipeline.Workspace)/terraform-plan'
+
+          # Step 2: Install Terraform
+          - bash: |
+              set -e
+
+              sudo apt-get update
+              sudo apt-get install -y wget unzip
+
+              cd "$(Agent.TempDirectory)"
+
+              wget -q https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip
+
+              unzip -o terraform_$(terraformVersion)_linux_amd64.zip
+
+              sudo install -m 0755 terraform /usr/local/bin/terraform
+
+              terraform version
+
+            displayName: Install Terraform
+
+          # Step 3: Apply Saved Terraform Plan
+          - task: AzureCLI@2
+            displayName: Terraform Init and Apply
+            inputs:
+              azureSubscription: 'sc-terraform-azure-wif'
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: '$(Pipeline.Workspace)/terraform-plan'
+              inlineScript: |
+                set -e
+
+                echo "Checking Azure authentication..."
+                az account show --output table
+
+                echo "Initializing Terraform remote backend..."
+                terraform init -input=false -reconfigure
+
+                echo "Applying approved Terraform plan..."
+                terraform apply -input=false -auto-approve tfplan
+
+                echo "Terraform Apply completed successfully"
