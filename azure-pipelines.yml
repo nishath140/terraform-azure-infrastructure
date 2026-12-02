@@ -196,7 +196,14 @@ stages:
           terraform init -input=false -reconfigure
 
           echo "Running Terraform Plan..."
-          terraform plan -input=false -no-color
+          terraform plan -input=false -no-color -out=tfplan
 
       env:
         TF_VAR_admin_password: $(TF_VAR_admin_password)
+    # Step 4: Publish Terraform Plan
+    - task: PublishPipelineArtifact@1
+      displayName: Publish Terraform Plan
+      inputs:
+        targetPath: '$(workingDirectory)/tfplan'
+        artifact: 'terraform-plan'
+        publishLocation: 'pipeline'
