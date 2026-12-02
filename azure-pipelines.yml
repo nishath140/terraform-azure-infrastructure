@@ -197,6 +197,13 @@ stages:
 
           echo "Running Terraform Plan..."
           terraform plan -input=false -no-color -out=tfplan
+          echo "Preparing deployment artifact..."
+
+          mkdir -p "$(Build.ArtifactStagingDirectory)/terraform-deploy"
+
+          cp ./*.tf "$(Build.ArtifactStagingDirectory)/terraform-deploy/"
+          cp .terraform.lock.hcl "$(Build.ArtifactStagingDirectory)/terraform-deploy/"
+          cp tfplan "$(Build.ArtifactStagingDirectory)/terraform-deploy/"
 
       env:
         TF_VAR_admin_password: $(TF_VAR_admin_password)
@@ -204,6 +211,6 @@ stages:
     - task: PublishPipelineArtifact@1
       displayName: Publish Terraform Plan
       inputs:
-        targetPath: '$(workingDirectory)/tfplan'
+        targetPath: '$(Build.ArtifactStagingDirectory)/terraform-deploy'
         artifact: 'terraform-plan'
         publishLocation: 'pipeline'
