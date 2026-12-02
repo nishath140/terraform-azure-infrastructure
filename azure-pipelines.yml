@@ -1,0 +1,66 @@
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  terraformVersion: '1.17.2'
+  workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+
+stages:
+- stage: Terraform_Validation
+  displayName: Terraform Validation
+  jobs:
+  - job: Validate
+    displayName: Terraform Init and Validate
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      displayName: Install Terraform
+      inputs:
+        terraformVersion: $(terraformVersion)
+
+    - script: terraform fmt -check -recursive
+      displayName: Terraform Format Check
+      workingDirectory: $(workingDirectory)
+
+    - script: terraform init -backend=false
+      displayName: Terraform Init
+      workingDirectory: $(workingDirectory)
+
+    - script: terraform validate
+      displayName: Terraform Validate
+      workingDirectory: $(workingDirectory)
+
+- stage: Terraform_Plan
+  displayName: Terraform Plan
+  dependsOn: Terraform_Validation
+  condition: succeeded()
+  jobs:
+  - job: Plan
+    displayName: Generate Terraform Plan
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      displayName: Install Terraform
+      inputs:
+        terraformVersion: $(terraformVersion)
+
+    - script: terraform init -backend=false
+      displayName: Terraform Init
+      workingDirectory: $(workingDirectory)
+
+    - script: terraform plan -input=false
+      displayName: Terraform Plan
+      workingDirectory: $(workingDirectory)
