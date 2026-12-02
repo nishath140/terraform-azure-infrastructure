@@ -23,10 +23,38 @@ stages:
   - job: Validate
     displayName: Terraform Init and Validate
     steps:
-    - checkout: self
-      fetchDepth: 0
+    - checkout: none
 
     - bash: |
+        set -e
+        mkdir -p "$(System.DefaultWorkingDirectory)"
+        cd "$(System.DefaultWorkingDirectory)"
+
+        cat > "$AGENT_TEMPDIRECTORY/git-askpass.sh" <<'EOF'
+        #!/bin/sh
+        case "$1" in
+          *Username*) echo "x-access-token" ;;
+          *Password*) echo "$GITHUB_TOKEN" ;;
+        esac
+        EOF
+
+        chmod 700 "$AGENT_TEMPDIRECTORY/git-askpass.sh"
+        export GIT_ASKPASS="$AGENT_TEMPDIRECTORY/git-askpass.sh"
+        export GIT_TERMINAL_PROMPT=0
+
+        git init --object-format=sha256
+        git remote add origin https://github.com/nishath140/terraform-azure-infrastructure.git
+        git fetch origin main
+        git checkout -B main FETCH_HEAD
+
+        git rev-parse --show-object-format
+        git status
+      displayName: Checkout SHA-256 GitHub Repository
+      env:
+        GITHUB_TOKEN: $(githubToken)
+
+    - bash: |
+        set -e
         sudo apt-get update
         sudo apt-get install -y wget unzip
         wget -q https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip
@@ -55,10 +83,37 @@ stages:
   - job: Plan
     displayName: Generate Terraform Plan
     steps:
-    - checkout: self
-      fetchDepth: 0
+    - checkout: none
 
     - bash: |
+        set -e
+        mkdir -p "$(System.DefaultWorkingDirectory)"
+        cd "$(System.DefaultWorkingDirectory)"
+
+        cat > "$AGENT_TEMPDIRECTORY/git-askpass.sh" <<'EOF'
+        #!/bin/sh
+        case "$1" in
+          *Username*) echo "x-access-token" ;;
+          *Password*) echo "$GITHUB_TOKEN" ;;
+        esac
+        EOF
+
+        chmod 700 "$AGENT_TEMPDIRECTORY/git-askpass.sh"
+        export GIT_ASKPASS="$AGENT_TEMPDIRECTORY/git-askpass.sh"
+        export GIT_TERMINAL_PROMPT=0
+
+        git init --object-format=sha256
+        git remote add origin https://github.com/nishath140/terraform-azure-infrastructure.git
+        git fetch origin main
+        git checkout -B main FETCH_HEAD
+
+        git rev-parse --show-object-format
+      displayName: Checkout SHA-256 GitHub Repository
+      env:
+        GITHUB_TOKEN: $(githubToken)
+
+    - bash: |
+        set -e
         sudo apt-get update
         sudo apt-get install -y wget unzip
         wget -q https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip
