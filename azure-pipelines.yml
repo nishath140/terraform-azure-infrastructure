@@ -194,7 +194,7 @@ stages:
     - task: AzureCLI@2
       displayName: Terraform Plan
       inputs:
-        azureSubscription: 'sc-terraform-azure'
+        azureSubscription: 'sc-terraform-azure-wif'
         scriptType: bash
         scriptLocation: inlineScript
         workingDirectory: $(workingDirectory)
